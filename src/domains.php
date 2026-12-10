@@ -379,8 +379,17 @@ function policy_advice(array $r, array $weeks): array
 
     $weeksWithData = count(array_filter($weeks, fn($w) => $w['total'] > 0));
     if ($weeksWithData < $minWeeks || $total < $minMsgs) {
+        // Name only the conditions that are still missing: showing one
+        // that is already met read oddly ("13 of 10 messages needed").
+        $missing = [];
+        if ($weeksWithData < $minWeeks) {
+            $missing[] = "reports in $weeksWithData of the $minWeeks weeks needed";
+        }
+        if ($total < $minMsgs) {
+            $missing[] = "$total of the $minMsgs messages needed";
+        }
         return ['level' => 'wait', 'text' => "$passStr pass so far. If it stays like this, $next is next — "
-            . "keep monitoring ($weeksWithData of $minWeeks weeks, $total of $minMsgs messages needed)."];
+            . 'keep monitoring (' . implode(', ', $missing) . ').'];
     }
     return ['level' => 'ready', 'text' => "$passStr pass in $weeksWithData of the last $nWeeks weeks ("
         . plural($total, 'message') . "): ready for $next in $where."];
