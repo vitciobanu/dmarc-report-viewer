@@ -321,11 +321,15 @@ function mime_header(string $headers, string $name): ?string
 /** Recursively walk a MIME part tree collecting report attachments. */
 function mime_walk(string $headers, string $body): array
 {
-    $type = strtolower(mime_header($headers, 'Content-Type') ?? 'text/plain');
+    // $typeRaw keeps the original case: the boundary and the file name
+    // are case-sensitive ("----=_Part_..." is not "----=_part_..."), only
+    // the media type itself ("multipart/mixed") is compared in lower case.
+    $typeRaw = mime_header($headers, 'Content-Type') ?? 'text/plain';
+    $type    = strtolower($typeRaw);
 
     // Multipart: split on the boundary and recurse into each sub-part.
     if (str_starts_with($type, 'multipart/')
-        && preg_match('/boundary="?([^";]+)"?/i', $type, $m)) {
+        && preg_match('/boundary="?([^";]+)"?/i', $typeRaw, $m)) {
         $found = [];
         // Parts live between "--boundary" markers; the last one ends "--".
         $chunks = preg_split('/\r?\n--' . preg_quote(trim($m[1]), '/') . '(?:--)?[ \t]*\r?\n?/', "\r\n" . $body);
@@ -342,7 +346,7 @@ function mime_walk(string $headers, string $body): array
     // Leaf part: is it a report file? Match by declared type or filename.
     $disposition = mime_header($headers, 'Content-Disposition') ?? '';
     $filename    = null;
-    foreach ([$disposition, $type] as $source) {
+    foreach ([$disposition, $typeRaw] as $source) {
         if (preg_match('/(?:file)?name="?([^";]+)"?/i', $source, $m)) {
             $filename = trim($m[1]);
             break;
